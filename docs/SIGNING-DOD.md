@@ -8,6 +8,8 @@
 | Local `user.name` / `user.email` = Robert Davidson noreply | Pass (repo-local only) |
 | `core.hooksPath=.githooks` | Pass |
 | `git -c commit.gpgsign=false commit` blocked by pre-commit | Pass (exit 1: effective commit.gpgsign is not true) |
+| Live `ssh-keygen -Y sign` without touch | Fail-closed timeout (8–90s) — by design |
+| Gate files on `main` | `e8222a3` (authored `rdavidson1911`; bootstrap via Git Data API — not SK-signed; subsequent local commits must be SK-signed) |
 
 ## Human (required once per session before content commits)
 
