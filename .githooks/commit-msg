@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuse commit messages that document intentional unsigned bypass.
+MSG_FILE="$1"
+if [ -z "$MSG_FILE" ] || [ ! -f "$MSG_FILE" ]; then
+  exit 0
+fi
+if grep -Eiq 'commit\.gpgsign=false|--no-gpg-sign|unsigned bypass|skip.*sign' "$MSG_FILE"; then
+  echo "YubiKey sign gate FAIL: commit message references an unsigned bypass; refused." >&2
+  exit 1
+fi
+exit 0

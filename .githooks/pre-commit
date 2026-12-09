@@ -1,0 +1,20 @@
+#!/bin/sh
+# Fail-closed: require reachable YubiKey SSH signing key before any commit.
+ROOT=$(git rev-parse --show-toplevel)
+SCRIPT="$ROOT/scripts/require_yubikey_sign.ps1"
+if [ ! -f "$SCRIPT" ]; then
+  echo "YubiKey sign gate FAIL: missing $SCRIPT" >&2
+  exit 1
+fi
+# Block common unsigned bypasses for this commit process.
+case "${GIT_CONFIG_COUNT:-}|${GIT_CONFIG_KEY_0:-}|${GIT_CONFIG_VALUE_0:-}" in
+  *) ;;
+esac
+# If commit.gpgsign overridden false in env via -c, git config still reflects effective value.
+EFFECTIVE=$(git config --bool --get commit.gpgsign 2>/dev/null || echo false)
+if [ "$EFFECTIVE" != "true" ]; then
+  echo "YubiKey sign gate FAIL: effective commit.gpgsign is not true (unsigned bypass blocked)." >&2
+  exit 1
+fi
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$SCRIPT"
+exit $?

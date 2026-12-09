@@ -178,7 +178,12 @@ def main() -> None:
     print("\nStage for git commit:")
     for p in sorted({post.relative_to(REPO), *(w.relative_to(REPO) for w in written)}):
         print(f"  {p}")
-    print("\nDoD: commit with a why-focused message, then git push origin main")
+    print(
+        "\nSECURITY: before git commit, YubiKey SK signing is required "
+        "(scripts/require_yubikey_sign.ps1 / .githooks). "
+        "Do NOT use commit.gpgsign=false or --no-gpg-sign."
+    )
+    print("DoD: signed why-focused commit as Robert Davidson, then git push origin main")
 
 
 if __name__ == "__main__":
