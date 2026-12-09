@@ -1,0 +1,49 @@
+# Single source of truth for Drill Medium post economic figures.
+# Display money = ROUND_HALF_UP(exact, 2) — commercial half-up, not banker's round.
+# Chart and prose must match display_*.
+# Break-even rates are illustrative opportunity cost, not claimed earned wage.
+display_rounding: ROUND_HALF_UP
+
+cursor:
+  monthly_usd: 60
+  break_even_rates_usd_per_hour: [15, 30]
+  # hours = monthly_usd / rate (exact integers for these rates)
+  break_even_hours: [4, 2]
+  break_even_note: illustrative
+
+headset:
+  purchase_usd: 129
+  warranty_months: 24
+  shifts_per_week: 5
+  weeks_per_month_model: 4
+  shifts_per_month: 20  # 5 * 4; stated explicitly in prose
+  # exact = purchase / months
+  monthly_amort_exact: 5.375
+  monthly_amort_display: 5.38
+  # exact = purchase / shifts_per_month
+  cost_per_shift_month1_exact: 6.45
+  cost_per_shift_month1_display: 6.45
+  # exact = purchase / (shifts_per_month * 6)
+  cost_per_shift_6mo_exact: 1.075
+  cost_per_shift_6mo_display: 1.08
+  # exact = purchase / (shifts_per_month * warranty_months)
+  cost_per_shift_end_exact: 0.26875
+  cost_per_shift_end_display: 0.27
+
+chart:
+  left_labels: ["$15/hr", "$30/hr"]
+  left_values: [4, 2]
+  right_labels: ["Month 1", "6 months", "End of 2-yr"]
+  right_values: [6.45, 1.08, 0.27]
+
+prose_must_contain:
+  - "20 shifts a month"
+  - "$5.38"
+  - "$6.45"
+  - "$1.08"
+  - "$0.27"
+  - "4 saved hours"
+  - "$15"
+  - "$30"
+  - "$60"
+  - "$129"
