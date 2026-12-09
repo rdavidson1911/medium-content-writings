@@ -3,6 +3,9 @@
 Usage:
   python scripts/build_post.py
   python scripts/build_post.py --post posts/2026-12-02-drill-not-hammer
+
+Medium Import strips bare `$`+digit sequences (treats them like template vars).
+Import HTML therefore uses &#36; for currency and embeds a real <img> for the chart.
 """
 from __future__ import annotations
 
@@ -16,6 +19,15 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_POST = REPO / "posts" / "2026-12-02-drill-not-hammer"
+# Absolute URL so Medium's crawler can fetch the chart (relative paths fail Import).
+CHART_IMG_URL = (
+    "https://rdavidson1911.github.io/medium-content-writings/"
+    "assets/cursor-roi-both-tools.png"
+)
+CHART_ALT = (
+    "Both tools side by side: Cursor break-even hours at USD 15 and USD 30 per hour; "
+    "headset cost per shift at month 1, 6 months, and end of 2-year warranty"
+)
 
 
 def strip_frontmatter(text: str) -> tuple[dict[str, str], str]:
@@ -32,6 +44,11 @@ def strip_frontmatter(text: str) -> tuple[dict[str, str], str]:
     return meta, parts[2].lstrip("\n")
 
 
+def import_safe_currency(text: str) -> str:
+    """Replace ASCII $ with HTML entity so Medium Import keeps the digits."""
+    return text.replace("$", "&#36;")
+
+
 def md_inline(text: str) -> str:
     text = html.escape(text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
@@ -41,7 +58,19 @@ def md_inline(text: str) -> str:
         r'<a href="\2">\1</a>',
         text,
     )
-    return text
+    return import_safe_currency(text)
+
+
+def chart_figure_html() -> str:
+    return (
+        "<figure>"
+        f'<img src="{html.escape(CHART_IMG_URL, quote=True)}" '
+        f'alt="{html.escape(CHART_ALT, quote=True)}" '
+        'width="1200" height="560"/>'
+        "<figcaption>Both tools, side by side — investment, not expense "
+        "(20 shifts/month model for headset).</figcaption>"
+        "</figure>"
+    )
 
 
 def md_to_article_html(body: str) -> str:
@@ -55,17 +84,13 @@ def md_to_article_html(body: str) -> str:
             if in_list:
                 out.append("</ul>")
                 in_list = False
-            out.append(
-                "<p><em>[Chart image: Both tools side by side — "
-                "upload assets/cursor-roi-both-tools.png in Medium]</em></p>"
-            )
+            out.append(chart_figure_html())
             i += 1
             continue
         if line.startswith("# "):
             if in_list:
                 out.append("</ul>")
                 in_list = False
-            # H1 already in template from title; skip duplicate
             i += 1
             continue
         if line.startswith("## "):
@@ -107,24 +132,23 @@ def write_import_html(post: Path, meta: dict[str, str], body_html: str) -> list[
         "description",
         "An investment, not an expense — why I pay $60 a month for Cursor.",
     )
-    # Preserve literal $60 in title/meta (never strip)
+    safe_title = import_safe_currency(html.escape(title))
+    safe_desc = import_safe_currency(html.escape(description))
     doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>{html.escape(title)}</title>
-<meta name="description" content="{html.escape(description)}"/>
+<title>{safe_title}</title>
+<meta name="description" content="{safe_desc}"/>
 </head>
 <body>
 <article>
-<h1>{html.escape(title)}</h1>
+<h1>{safe_title}</h1>
 {body_html}
 </article>
 </body>
 </html>
 """
-    # html.escape would turn $ into $ (fine) — but we must not lose $60
-    # Title uses escape which keeps $
     written: list[Path] = []
     targets = [
         REPO / "index.html",
@@ -137,7 +161,6 @@ def write_import_html(post: Path, meta: dict[str, str], body_html: str) -> list[
         target.write_text(doc, encoding="utf-8")
         written.append(target)
         print("wrote", target.relative_to(REPO))
-    # Mirror chart to repo root assets for Pages / Medium download convenience
     src_png = post / "assets" / "cursor-roi-both-tools.png"
     root_png = REPO / "assets" / "cursor-roi-both-tools.png"
     root_png.parent.mkdir(parents=True, exist_ok=True)

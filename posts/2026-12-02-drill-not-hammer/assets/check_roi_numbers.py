@@ -100,7 +100,9 @@ def main() -> None:
     ]
 
     for path in prose_paths:
-        text = path.read_text(encoding="utf-8")
+        raw = path.read_text(encoding="utf-8")
+        # Import HTML uses &#36; so Medium keeps digits; normalize for checks.
+        text = raw.replace("&#36;", "$").replace("&#x24;", "$")
         for needle in required:
             if needle not in text:
                 fail(f"{path.name} missing required figure/phrase: {needle!r}")
@@ -113,6 +115,13 @@ def main() -> None:
             title = text.split("<title>", 1)[-1].split("</title>", 1)[0]
             if "$60" not in title:
                 fail(f"{path.name} <title> missing $60")
+            # Bare $ before a digit is unsafe for Medium Import.
+            if re.search(r"\$\d", raw):
+                fail(
+                    f"{path.name} still has bare $digits; use &#36; for Medium Import safety"
+                )
+            if "cursor-roi-both-tools.png" not in raw or "<img" not in raw.lower():
+                fail(f"{path.name} missing embedded chart <img> for Medium Import")
 
     print("OK: ledger formulas, chart inputs, and prose figures agree")
     for p in prose_paths:
